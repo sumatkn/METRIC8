@@ -1,0 +1,50 @@
+name: Package RangeCheck preview
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [ci/package-rangecheck]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check Lua syntax and build ZIP
+        env:
+          SOURCE: addons/rangecheck/src/METRIC8_RangeCheck
+          ADDON: METRIC8_RangeCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+          find "$SOURCE" -name '*.lua' -print0 | xargs -0 -r -n 1 luac5.1 -p
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          source = Path(os.environ["SOURCE"])
+          addon = os.environ["ADDON"]
+          toc = (source / f"{addon}.toc").read_text(encoding="utf-8-sig")
+          version = re.search(r"^## Version: ([0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.]+)?)$", toc, re.M)
+          if version is None:
+              raise SystemExit(f"Invalid TOC version for {addon}")
+          version = version[1]
+          output = Path(".release")
+          output.mkdir()
+          with ZipFile(output / f"{addon}-{version}.zip", "w", ZIP_DEFLATED) as archive:
+              for file in sorted(source.rglob("*")):
+                  if file.is_file():
+                      archive.write(file, str(file.relative_to(source.parent).as_posix()))
+          PY
+      - run: python3 .github/scripts/check-package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rangecheck-preview
+          path: .release/*.zip
+          include-hidden-files: true
+          if-no-files-found: error
