@@ -1,0 +1,73 @@
+name: Package METRIC8 addons
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [ci/package-addons]
+    tags: ['campcant-v*', 'nothx-v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - project: campcant
+            addon: METRIC8_CampCant
+          - project: nothx
+            addon: METRIC8_NoTHX
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check Lua syntax and release version
+        env:
+          SOURCE: addons/${{ matrix.project }}/src/${{ matrix.addon }}
+          ADDON: ${{ matrix.addon }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+          find "$SOURCE" -name '*.lua' -print0 | xargs -0 -r -n 1 luac5.1 -p
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" == "$PROJECT"-v* ]]; then
+            version="${GITHUB_REF_NAME#*-v}"
+            grep -Fx "## Version: $version" "$SOURCE/$ADDON.toc"
+          fi
+      - uses: BigWigsMods/packager@v2
+        with:
+          args: -d -t addons/${{ matrix.project }}/src/${{ matrix.addon }} -r ${{ github.workspace }}/.release
+      - run: python3 .github/scripts/check-package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-zip
+          path: .release/*.zip
+          include-hidden-files: true
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Select release artifact
+        id: release
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^(campcant|nothx)-v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$ ]]; then
+            echo "Expected an addon-prefixed version tag."
+            exit 1
+          fi
+          echo "project=${GITHUB_REF_NAME%%-v*}" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.release.outputs.project }}-zip
+          path: install
+      - name: Publish install ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          flags=()
+          [[ "${GITHUB_REF_NAME#*-v}" != *-* ]] || flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" install/*.zip --verify-tag --generate-notes "${flags[@]}"
