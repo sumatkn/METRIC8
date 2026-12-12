@@ -76,21 +76,22 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
   release:
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [select, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.select.outputs.artifact }}
           path: install
-      - name: Publish install ZIP
+      - name: Publish and verify release asset
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          flags=()
-          [[ "${GITHUB_REF_NAME#*-v}" != *-* ]] || flags+=(--prerelease)
-          gh release create "$GITHUB_REF_NAME" install/*.zip --verify-tag --generate-notes "${flags[@]}"
+        run: python3 .github/scripts/publish-release.py install
