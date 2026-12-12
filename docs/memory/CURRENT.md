@@ -1,6 +1,6 @@
 # Suite working memory
 
-Updated: 2026-11-21.
+Updated: 2026-12-09.
 
 ## Current objective
 
@@ -11,6 +11,8 @@ Establish METRIC8 as the umbrella repository with consistent addon/tool sections
 The public repository contained README.md and an MIT LICENSE only. There was no addon source, package, build configuration, or existing repository instruction file.
 
 ## Current state
+
+- The packaging pilot builds separate CampCant and NoTHX install ZIPs from their source folders. Use version-matching tags such as `campcant-v0.1.6` or `nothx-v0.1.0` to select a future GitHub Release. RangeCheck packaging will follow when its source lands on main. The pilot does not change runtime code or the committed distribution ZIPs.
 
 - Follow [P-004](../PROCEDURES.md#p-004-forever-compatibility-review) before addon work. The November 20 baseline is Forever build 71037. The realm-name report remains unverified in our client.
 

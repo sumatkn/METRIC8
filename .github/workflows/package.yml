@@ -1,0 +1,97 @@
+name: Package METRIC8 addons
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [ci/package-addons]
+    tags: ['campcant-v*', 'nothx-v*']
+permissions:
+  contents: read
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      artifact: ${{ steps.select.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag routing
+        run: |
+          python3 - <<'PY'
+          import runpy
+          select = runpy.run_path(".github/scripts/select-addon.py")["select"]
+          assert len(select("")) == 2
+          for project in ("campcant", "nothx"):
+              for version in ("1.2.3-rc.1", "1.2.3"):
+                  [entry] = select(f"{project}-v{version}")
+                  assert entry["project"] == project and entry["version"] == version
+          for invalid in ("rangecheck-v1.2.3", "campcant-vbad", "nothx-v1.2.3-beta.1"):
+              try:
+                  select(invalid)
+              except ValueError:
+                  continue
+              raise AssertionError(invalid)
+          PY
+      - id: select
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+            matrix="$(python3 .github/scripts/select-addon.py --tag "$GITHUB_REF_NAME")"
+            echo "artifact=${GITHUB_REF_NAME%%-v*}-zip" >> "$GITHUB_OUTPUT"
+          else
+            matrix="$(python3 .github/scripts/select-addon.py)"
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+  package:
+    needs: select
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Lua and build the selected addon ZIP
+        env:
+          SOURCE: addons/${{ matrix.project }}/src/${{ matrix.addon }}
+          ADDON: ${{ matrix.addon }}
+          VERSION: ${{ matrix.version }}
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+          find "$SOURCE" -name '*.lua' -print0 | xargs -0 -r -n 1 luac5.1 -p
+          build_args=()
+          check_args=(--addon "$ADDON")
+          if [[ -n "$VERSION" ]]; then
+            build_args+=(--version "$VERSION")
+            check_args+=(--version "$VERSION")
+          fi
+          python3 .github/scripts/package-addon.py "$SOURCE" "${build_args[@]}"
+          python3 .github/scripts/check-package.py --manifest ".github/inventory-${{ matrix.project }}.json" --source "$SOURCE" "${check_args[@]}"
+          python3 .github/scripts/check-promotion.py "$SOURCE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-zip
+          path: .release/*.zip
+          include-hidden-files: true
+          if-no-files-found: error
+  release:
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [select, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.select.outputs.artifact }}
+          path: install
+      - name: Publish and verify release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/scripts/publish-release.py install
