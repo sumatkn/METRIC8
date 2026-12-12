@@ -67,7 +67,7 @@ jobs:
             check_args+=(--version "$VERSION")
           fi
           python3 .github/scripts/package-addon.py "$SOURCE" "${build_args[@]}"
-          python3 .github/scripts/check-package.py "${check_args[@]}"
+          python3 .github/scripts/check-package.py --manifest ".github/inventory-${{ matrix.project }}.json" --source "$SOURCE" "${check_args[@]}"
           python3 .github/scripts/check-promotion.py "$SOURCE"
       - uses: actions/upload-artifact@v4
         with:
