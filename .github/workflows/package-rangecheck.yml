@@ -41,7 +41,14 @@ jobs:
                   if file.is_file():
                       archive.write(file, str(file.relative_to(source.parent).as_posix()))
           PY
-      - run: python3 .github/scripts/check-package.py
+      - name: Verify install ZIP contents
+        shell: bash
+        run: |
+          args=(--addon METRIC8_RangeCheck)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--version "$GITHUB_REF_NAME")
+          fi
+          python3 .github/scripts/check-package.py --manifest .github/package-inventory.json --source "addons/rangecheck/src/METRIC8_RangeCheck" "${args[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: rangecheck-preview
