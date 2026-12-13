@@ -1,0 +1,35 @@
+name: Package METRIC8 addons
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - project: campcant
+            addon: METRIC8_CampCant
+          - project: nothx
+            addon: METRIC8_NoTHX
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Lua and build the selected addon ZIP
+        env:
+          SOURCE: addons/${{ matrix.project }}/src/${{ matrix.addon }}
+          ADDON: ${{ matrix.addon }}
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+          find "$SOURCE" -name '*.lua' -print0 | xargs -0 -r -n 1 luac5.1 -p
+          python3 .github/scripts/package-addon.py "$SOURCE"
+          python3 .github/scripts/check-package.py --manifest ".github/inventory-${{ matrix.project }}.json" --source "$SOURCE" --addon "$ADDON"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-zip
+          path: .release/*.zip
+          include-hidden-files: true
+          if-no-files-found: error
