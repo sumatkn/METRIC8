@@ -1,5 +1,7 @@
 # METRIC8: CampCant
 
+**CampCant continues independently. This is the historical suite copy.** [Closeout](../../docs/CLOSEOUT.md)
+
 Copy [METRIC8_CampCant](src/METRIC8_CampCant) into the Forever client's Interface/AddOns folder. Reload and type `/campcant`. The movable player opens at 316 × 104 UI units.
 
 Click the song title to open the songbook. The second row switches racial cadence on or off. **Start** performs the first verse through the button's native /say macro. Each **Next Verse** click performs one more. The player hides during combat and returns afterward. The last verse stays visible until you press **Stop**. **Stop** ends the performance immediately and collapses the lyrics. You can also type `/campcant stop`. The player expands to fit the current verse while keeping its controls in place.

@@ -1,5 +1,7 @@
 # METRIC8: NoTHX
 
+**NoTHX is retired. These instructions are historical.** [Closeout](../../docs/CLOSEOUT.md)
+
 NoTHX automatically closes the green “You have unspent Talent points.” reminder attached to the talent micro button in WoW: Forever. It runs as soon as it loads. You can bank points and open the talent window normally.
 
 ## Install

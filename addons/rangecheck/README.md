@@ -1,6 +1,8 @@
 # METRIC8: RangeCheck
 
-**RangeCheck** is a confirmed METRIC8 suite addon for WoW: Forever. **Status: requirements only.** No implementation or build exists.
+**RangeCheck is retired. The [0.1.7-dev implementation](https://github.com/sumatkn/METRIC8/tree/5b86de59ce72f30474d9f761e16cf31be3441ef0/addons/rangecheck) is preserved separately. This directory contains the earlier proposal.** [Closeout](../../docs/CLOSEOUT.md)
+
+**RangeCheck** is a confirmed METRIC8 suite addon for WoW: Forever. This page describes the original requirements.
 
 It displays the player's effective attack-range status relative to their current target through one movable, scalable, themeable icon.
 

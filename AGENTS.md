@@ -1,5 +1,7 @@
 # METRIC8 contributor and agent instructions
 
+**Discontinued.** NoTHX and RangeCheck are retired. CampCant continues independently. See the [closeout and preserved sources](docs/CLOSEOUT.md). Earlier procedures below are historical. Do not resume development without an explicit request.
+
 ## Read before working
 
 1. Read [scope](docs/SCOPE.md), [rules](docs/RULES_OF_ENGAGEMENT.md), [procedures](docs/PROCEDURES.md), and [current working memory](docs/memory/CURRENT.md).
