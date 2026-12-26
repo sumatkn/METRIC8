@@ -1,0 +1,27 @@
+name: NoTHX checks
+on:
+  pull_request:
+    paths:
+      - 'addons/nothx/**'
+      - '.github/workflows/nothx-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nothx:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: addons/nothx
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua 5.1 and Luacheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1 lua-check
+      - name: Lint NoTHX runtime
+        run: luacheck src/METRIC8_NoTHX
+      - name: Check reminder filtering and options
+        run: lua5.1 tests/run.lua
